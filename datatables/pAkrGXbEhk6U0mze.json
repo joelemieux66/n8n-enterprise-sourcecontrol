@@ -1,0 +1,98 @@
+{
+  "id": "pAkrGXbEhk6U0mze",
+  "name": "puppeteer_site_audits",
+  "columns": [
+    {
+      "id": "SKvqbZ4E5ZA8P09X",
+      "name": "request_id",
+      "type": "string",
+      "index": 0
+    },
+    {
+      "id": "t5WMkIdL0NQIeAyP",
+      "name": "status",
+      "type": "string",
+      "index": 1
+    },
+    {
+      "id": "2J1GzH2kA7wlJiEt",
+      "name": "url",
+      "type": "string",
+      "index": 2
+    },
+    {
+      "id": "GcckahmMYPZPVuek",
+      "name": "final_url",
+      "type": "string",
+      "index": 3
+    },
+    {
+      "id": "eqdxN5ZQyNLsTNAn",
+      "name": "http_status",
+      "type": "number",
+      "index": 4
+    },
+    {
+      "id": "dVBnHN1TjCY18Qyw",
+      "name": "title",
+      "type": "string",
+      "index": 5
+    },
+    {
+      "id": "EhtRPbdnIQRpBPBV",
+      "name": "load_ms",
+      "type": "number",
+      "index": 6
+    },
+    {
+      "id": "yFHa29weIyFGN9Co",
+      "name": "word_count",
+      "type": "number",
+      "index": 7
+    },
+    {
+      "id": "dF55c51ohrvf1VyX",
+      "name": "link_count",
+      "type": "number",
+      "index": 8
+    },
+    {
+      "id": "ckZkbWISS9QRq5pR",
+      "name": "images_missing_alt",
+      "type": "number",
+      "index": 9
+    },
+    {
+      "id": "OYvJfL3ckH4Zxxji",
+      "name": "console_error_count",
+      "type": "number",
+      "index": 10
+    },
+    {
+      "id": "d9AoYkUXxH6U8MvN",
+      "name": "error_code",
+      "type": "string",
+      "index": 11
+    },
+    {
+      "id": "4LPomO2IVkaTvmIJ",
+      "name": "error_message",
+      "type": "string",
+      "index": 12
+    },
+    {
+      "id": "DpjeGpShAtvvFJta",
+      "name": "requested_at",
+      "type": "date",
+      "index": 13
+    }
+  ],
+  "ownedBy": {
+    "type": "personal",
+    "projectId": "9Qu7G77ANe0l0aLA",
+    "projectName": "Joe Lemieux <joe.lemieux@n8n.io>",
+    "personalEmail": "joe.lemieux@n8n.io"
+  },
+  "createdAt": "2026-12-03T20:44:47.869Z",
+  "updatedAt": "2026-12-04T14:28:35.867Z"
+}
