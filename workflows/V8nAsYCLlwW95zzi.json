@@ -1,0 +1,781 @@
+{
+  "id": "V8nAsYCLlwW95zzi",
+  "name": "Find, download and parse a PDF (Puppeteer demo)",
+  "description": "Webhook API: give it a PDF URL or a web page that links to one. Headless Chrome finds the PDF, n8n downloads and parses it (metadata, stats, entities, keywords) and adds an optional OpenAI summary. Companion to the Puppeteer site-audit demo; same API key.",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "puppeteer/pdf-extract",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f7a41731-10cb-4bd1-8eca-7cdd12fadad0",
+      "name": "Receive PDF request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        432
+      ],
+      "webhookId": "e44e4777-bd73-4153-b8a4-b94eff0f4fa5",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gxuPMWHAI0crY2Cl",
+          "name": "Puppeteer Site Audit API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n  const b = ($json.body && typeof $json.body === 'object') ? $json.body : {};\n  const errors = [];\n  const schema = {\n    url: 'string, required. A PDF URL, or a web page that links to a PDF. Public hosts only',\n    link_text: 'string, optional. Pick the PDF link whose text or URL contains this',\n    pdf_index: 'integer, optional, 0-49, default 0. Which PDF link to use when a page has several',\n    max_pages: 'integer, optional, 1-200, default 50. Pages to parse',\n    summarize: 'boolean, optional, default true. Add an AI summary (OpenAI)',\n    include_text: 'boolean, optional, default false. Return the full extracted text (capped at 100k chars)'\n  };\n  let url = typeof b.url === 'string' ? b.url.trim() : '';\n  if (!url) {\n    errors.push({ field: 'url', issue: 'required non-empty string' });\n  } else {\n    if (!/^[a-z][a-z0-9+.-]*:\\/\\//i.test(url)) url = 'https://' + url;\n    const m = /^(https?):\\/\\/(\\[[^\\]]+\\]|[^\\/?#:@\\s]+)(:\\d{1,5})?([\\/?#][^\\s]*)?$/i.exec(url);\n    if (!m) {\n      errors.push({ field: 'url', issue: 'must be a valid http(s) URL without credentials or spaces' });\n    } else {\n      const h = m[2].toLowerCase().replace(/^\\[|\\]$/g, '');\n      const internal = h === 'localhost'\n        || (h.indexOf('.') === -1 && h.indexOf(':') === -1)\n        || /\\.(local|internal|localhost|svc|cluster\\.local)$/.test(h)\n        || /^(127|10|0)\\./.test(h) || /^169\\.254\\./.test(h) || /^192\\.168\\./.test(h) || /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(h)\n        || h === '::1' || /^(fc|fd|fe80)/.test(h);\n      if (internal) errors.push({ field: 'url', issue: 'internal, private and single-label hosts are not allowed' });\n      if (url.length > 2048) errors.push({ field: 'url', issue: 'must be at most 2048 characters' });\n    }\n  }\n  if (b.link_text !== undefined && (typeof b.link_text !== 'string' || !b.link_text.trim() || b.link_text.length > 200)) errors.push({ field: 'link_text', issue: 'must be a non-empty string of at most 200 characters' });\n  const idx = b.pdf_index === undefined ? 0 : b.pdf_index;\n  if (!Number.isInteger(idx) || idx < 0 || idx > 49) errors.push({ field: 'pdf_index', issue: 'must be an integer between 0 and 49' });\n  const mp = b.max_pages === undefined ? 50 : b.max_pages;\n  if (!Number.isInteger(mp) || mp < 1 || mp > 200) errors.push({ field: 'max_pages', issue: 'must be an integer between 1 and 200' });\n  if (b.summarize !== undefined && typeof b.summarize !== 'boolean') errors.push({ field: 'summarize', issue: 'must be boolean' });\n  if (b.include_text !== undefined && typeof b.include_text !== 'boolean') errors.push({ field: 'include_text', issue: 'must be boolean' });\n  return {\n    valid: errors.length === 0,\n    validationError: errors.length ? 'Request body failed validation' : null,\n    details: errors,\n    requiredSchema: schema,\n    request_id: String($execution.id),\n    requested_at: $now.toISO(),\n    request: {\n      url: url,\n      link_text: typeof b.link_text === 'string' ? b.link_text.trim() : null,\n      pdf_index: Number.isInteger(idx) ? idx : 0,\n      max_pages: Number.isInteger(mp) ? mp : 50,\n      summarize: b.summarize !== false,\n      include_text: b.include_text === true\n    }\n  };\n})()) }}",
+        "options": {}
+      },
+      "id": "332d8f66-52e5-4167-a6f5-417f245623b3",
+      "name": "Validate request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        432
+      ],
+      "notes": "Schema + SSRF validation. The Puppeteer script re-checks every browser request and every discovered PDF link against the same host rules."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f6c301b-5a74-4e60-98db-d4705a945140",
+      "name": "Is request valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "runCustomScript",
+        "scriptCode": "// Runs inside n8n-nodes-puppeteer (vm2). $json = output of \"Validate request\".\n// Turns any URL into a PDF URL: direct PDF links pass straight through, HTML pages are\n// rendered in headless Chrome and searched for PDF links (including JS-rendered ones).\nconst req = $json.request;\n\n// SSRF guard: never let the browser (or the later download) talk to cluster / private hosts.\nconst isBlockedHost = (host) => {\n  const h = String(host || '').toLowerCase().replace(/^\\[|\\]$/g, '');\n  if (!h || h === 'localhost') return true;\n  if (h.indexOf('.') === -1 && h.indexOf(':') === -1) return true;\n  if (/\\.(local|internal|localhost|svc|cluster\\.local)$/.test(h)) return true;\n  if (/^(127|10|0)\\./.test(h) || /^169\\.254\\./.test(h) || /^192\\.168\\./.test(h) || /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(h)) return true;\n  if (h === '::1' || /^(fc|fd|fe80)/.test(h)) return true;\n  return false;\n};\nconst hostOf = (u) => { const m = /^[a-z]+:\\/\\/(\\[[^\\]]+\\]|[^\\/?#:]+)/i.exec(u); return m ? m[1] : ''; };\nconst looksPdf = (u) => /\\.pdf($|[?#])/i.test(u) || /\\/pdf\\//i.test(u);\nconst done = (json) => [{ json: JSON.parse(JSON.stringify(json)), pairedItem: { item: $itemIndex || 0 } }];\n\nconst out = {\n  request_id: $json.request_id,\n  source_url: req.url,\n  mode: null,\n  pdf_url: null,\n  pdf_link_text: null,\n  page_title: null,\n  candidates: [],\n  browser: await $browser.version(),\n};\n\n// Fast path: URL already ends in .pdf, no page to render.\nif (/\\.pdf($|[?#])/i.test(req.url)) {\n  out.mode = 'direct';\n  out.pdf_url = req.url;\n  return done(out);\n}\n\n// Detect a URL that serves a PDF without a .pdf extension (Chrome aborts the navigation as a download).\nlet servedPdf = null;\n$page.on('response', (r) => {\n  try {\n    if (r.request().isNavigationRequest() && r.frame() === $page.mainFrame() && /pdf/i.test(r.headers()['content-type'] || '')) servedPdf = r.url();\n  } catch (e) {}\n});\nawait $page.setRequestInterception(true);\n$page.on('request', (r) => {\n  if (r.isInterceptResolutionHandled && r.isInterceptResolutionHandled()) return;\n  const u = r.url();\n  if (/^https?:/i.test(u) && isBlockedHost(hostOf(u))) return r.abort('blockedbyclient');\n  if (['image', 'media', 'font'].indexOf(r.resourceType()) !== -1) return r.abort(); // only need links\n  return r.continue();\n});\n\nlet navError = null;\nfor (let attempt = 1; attempt <= 2; attempt++) {\n  try {\n    await $page.goto(req.url, { waitUntil: 'networkidle2', timeout: 30000 });\n    navError = null;\n    break;\n  } catch (e) {\n    navError = e;\n    if (servedPdf) { navError = null; break; }\n    if (/ERR_NAME_NOT_RESOLVED|ERR_BLOCKED_BY_CLIENT|ERR_INVALID_URL|ERR_CERT|ERR_SSL/.test(e.message)) break;\n    if (/timeout/i.test(e.message) && $page.url() !== 'about:blank') { navError = null; break; }\n    await new Promise((resolve) => setTimeout(resolve, 2000));\n  }\n}\nif (servedPdf) {\n  out.mode = 'direct';\n  out.pdf_url = servedPdf;\n  return done(out);\n}\nif (navError) throw navError;\n\nout.page_title = await $page.title();\nconst links = await $page.evaluate(() => Array.from(document.querySelectorAll('a[href]')).map((a) => ({\n  url: a.href,\n  text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().replace(/\\s+/g, ' ').slice(0, 120),\n})));\n\nconst seen = {};\nconst strong = [];\nconst weak = [];\nfor (const l of links) {\n  if (!/^https?:/i.test(l.url)) continue;\n  const key = l.url.split('#')[0];\n  if (seen[key] || isBlockedHost(hostOf(key))) continue;\n  if (looksPdf(key)) { seen[key] = 1; strong.push({ url: key, text: l.text }); }\n  else if (/\\bpdf\\b/i.test(l.text)) { seen[key] = 1; weak.push({ url: key, text: l.text }); }\n}\nconst candidates = strong.concat(weak);\nout.candidates = candidates.slice(0, 15);\nif (!candidates.length) throw new Error('NO_PDF_FOUND: no PDF links found on ' + $page.url());\n\nlet chosen = null;\nif (req.link_text) {\n  const needle = req.link_text.toLowerCase();\n  chosen = candidates.find((c) => c.text.toLowerCase().indexOf(needle) !== -1 || c.url.toLowerCase().indexOf(needle) !== -1);\n  if (!chosen) throw new Error('NO_PDF_FOUND: no PDF link matching \"' + req.link_text + '\". Found: ' + candidates.slice(0, 5).map((c) => c.text || c.url).join(' | '));\n} else {\n  chosen = candidates[Math.min(req.pdf_index, candidates.length - 1)];\n}\nout.mode = 'discovered';\nout.pdf_url = chosen.url;\nout.pdf_link_text = chosen.text || null;\nreturn done(out);\n",
+        "options": {
+          "batchSize": 1,
+          "protocolTimeout": 90000
+        }
+      },
+      "id": "1e8236de-e65a-4ba6-bae5-04426be9076e",
+      "name": "Find PDF in headless Chrome",
+      "type": "n8n-nodes-puppeteer.puppeteer",
+      "typeVersion": 1,
+      "position": [
+        672,
+        336
+      ],
+      "onError": "continueErrorOutput",
+      "notes": "Direct .pdf URLs skip rendering. Otherwise Chrome renders the page (JS included) and picks a PDF link. Also detects URLs that serve a PDF without a .pdf extension."
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n  const src = $prevNode.name;\n  const e = $json.error;\n  let msg = String((typeof e === 'string' ? e : (e && (e.message || e.description))) || $json.message || 'Unknown error').replace(/\\s+-\\s+[\"'{<][\\s\\S]*$/, '').slice(0, 300);\n  const lookup = $('Normalize PDF lookup').isExecuted ? $('Normalize PDF lookup').first().json : {};\n  let code = 'internal_error', status = 500;\n  if (src === 'Find PDF in headless Chrome') {\n    if (/NO_PDF_FOUND/.test(msg)) { code = 'no_pdf_found'; status = 422; }\n    else if (/ERR_BLOCKED_BY_CLIENT/.test(msg)) { code = 'blocked_target'; status = 422; }\n    else if (/ERR_NAME_NOT_RESOLVED|ERR_ADDRESS_UNREACHABLE|ERR_CONNECTION_REFUSED|ERR_CERT|ERR_SSL|ERR_INVALID_URL/.test(msg)) { code = 'unreachable_url'; status = 422; }\n    else if (/timeout/i.test(msg)) { code = 'navigation_timeout'; status = 504; }\n    else { code = 'page_error'; status = 502; }\n  } else if (src === 'Download PDF') {\n    if (/\\b(401|403|404|410)\\b|not found|forbidden/i.test(msg)) { code = 'pdf_unavailable'; status = 422; msg = 'The PDF URL responded ' + msg; }\n    else if (/timeout|ETIMEDOUT|ECONNABORTED/i.test(msg)) { code = 'download_timeout'; status = 504; }\n    else { code = 'download_failed'; status = 502; }\n  } else if (src === 'Is it a PDF?') {\n    const b = ($binary && $binary.data) || {};\n    code = 'not_a_pdf'; status = 422;\n    return { error_code: code, status_code: status, error_message: 'The URL returned ' + (b.mimeType || 'an unknown content type') + ', not a PDF (login wall or error page?)', request_id: lookup.request_id, url: $('Validate request').first().json.request.url, pdf_url: lookup.pdf_url || null, retryable: false };\n  } else if (src === 'Extract text from PDF') {\n    code = 'unparseable_pdf'; status = 422;\n  }\n  return {\n    error_code: code,\n    status_code: status,\n    error_message: msg,\n    request_id: String($execution.id),\n    url: $('Validate request').first().json.request.url,\n    pdf_url: lookup.pdf_url || null,\n    candidates: lookup.candidates || undefined,\n    retryable: status >= 500\n  };\n})()) }}",
+        "options": {}
+      },
+      "id": "68667579-77af-4258-b73f-3df9afb5005b",
+      "name": "Classify failure",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        576
+      ],
+      "notes": "Single error path for every stage. $prevNode tells us which stage failed; the message decides the code."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.error_code, message: $json.error_message, request_id: $json.request_id, url: $json.url, pdf_url: $json.pdf_url, retryable: $json.retryable }) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code }}"
+        }
+      },
+      "id": "45a20933-440f-4c41-a2e9-03a043fec16b",
+      "name": "Respond with error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2016,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"validation_error\", message: $json.validationError, details: $json.details, request_schema: $json.requiredSchema }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "efd9a512-f2f1-472a-8ea7-a7c3f7343f45",
+      "name": "Respond 400 validation error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "7a3ab6ad-b1d7-4df7-af9c-2f762f311694",
+      "name": "Normalize PDF lookup",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        272
+      ],
+      "notes": "Re-serializes the Puppeteer output. Script output is a vm2 proxy that later nodes cannot read with $(...)."
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.pdf_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/pdf,*/*;q=0.8"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Safari/537.36 n8n-pdf-demo"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "92ca316d-0419-458e-8b6a-04c80a9bd0fd",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        272
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ /pdf/i.test(($binary.data && $binary.data.mimeType) || '') || /\\.pdf$/i.test(($binary.data && $binary.data.fileName) || '') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d1d64def-d5b7-4134-9af7-2095dc0b2b41",
+      "name": "Is it a PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        192
+      ],
+      "notes": "Catches login walls and HTML error pages that come back with a 200."
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true,
+          "maxPages": "={{ $('Validate request').first().json.request.max_pages }}"
+        }
+      },
+      "id": "324b13a9-cbea-4227-ba62-792d376a9532",
+      "name": "Extract text from PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        128
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n  const x = $json;\n  const lookup = $('Normalize PDF lookup').first().json;\n  const req = $('Validate request').first().json.request;\n  const file = ($('Download PDF').first().binary || {}).data || {};\n  const info = x.info || {};\n  const text = String(x.text || '').replace(/\\u0000/g, '');\n  const words = text.split(/\\s+/).filter(Boolean);\n  const uniq = (arr, n) => Array.from(new Set((arr || []).map(s => s.trim()))).filter(Boolean).slice(0, n);\n  const pdfDate = (s) => {\n    const m = /^D:(\\d{4})(\\d{2})?(\\d{2})?/.exec(String(s || ''));\n    return m ? [m[1], m[2] || '01', m[3] || '01'].join('-') : (s || null);\n  };\n  const stop = new Set('that this with from have were been their which there these they will would about into more than other such when also only some what each them most over then very where after under while using used based between both through during should could does because within among without before being those just make made many much well same here first second however therefore table figure page section'.split(' '));\n  const freq = {};\n  for (const w of text.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []) { if (!stop.has(w)) freq[w] = (freq[w] || 0) + 1; }\n  const keywords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([word, count]) => ({ word, count }));\n  const pages = x.numpages || 0;\n  const scanned = pages > 0 && words.length < 20 * Math.min(pages, req.max_pages);\n  return {\n    request_id: lookup.request_id,\n    source_url: lookup.source_url,\n    mode: lookup.mode,\n    pdf_url: lookup.pdf_url,\n    pdf_link_text: lookup.pdf_link_text,\n    page_title: lookup.page_title,\n    other_pdf_links: (lookup.candidates || []).filter(c => c.url !== lookup.pdf_url).slice(0, 10),\n    file: { name: file.fileName || null, mime_type: file.mimeType || null, size: file.fileSize || null },\n    document: {\n      title: info.Title || null,\n      author: info.Author || null,\n      subject: info.Subject || null,\n      creator: info.Creator || null,\n      producer: info.Producer || null,\n      created: pdfDate(info.CreationDate),\n      modified: pdfDate(info.ModDate),\n      pdf_version: info.PDFFormatVersion || null,\n      pages: pages,\n      pages_parsed: Math.min(pages, req.max_pages)\n    },\n    stats: {\n      characters: text.length,\n      words: words.length,\n      reading_minutes: Math.max(1, Math.round(words.length / 230)),\n      likely_scanned: scanned\n    },\n    warnings: scanned ? ['Little or no extractable text: this looks like a scanned/image PDF and would need OCR.'] : [],\n    entities: {\n      emails: uniq(text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi), 15),\n      urls: uniq((text.match(/https?:\\/\\/[^\\s)>\\]\"]+/gi) || []).map(u => u.replace(/[.,;:]+$/, '')), 15),\n      money: uniq(text.match(/[$€£]\\s?\\d[\\d,]*(\\.\\d+)?(\\s?(million|billion|thousand|[MBK])\\b)?/gi), 15),\n      percentages: uniq(text.match(/\\b\\d+(\\.\\d+)?\\s?%/g), 15),\n      phone_numbers: uniq(text.match(/(?:\\+?1[ .-]?)?\\(?\\b\\d{3}\\)?[ .-]\\d{3}[ .-]\\d{4}\\b/g), 15),\n      dates: uniq(text.match(/\\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?\\s+\\d{1,2},?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\/\\d{1,2}\\/\\d{2,4})\\b/g), 15)\n    },\n    top_keywords: keywords,\n    excerpt: text.trim().slice(0, 1500),\n    text: req.include_text ? text.slice(0, 100000) : undefined,\n    text_truncated: req.include_text ? text.length > 100000 : undefined,\n    summarize: req.summarize && words.length >= 30,\n    text_for_summary: text.slice(0, 12000)\n  };\n})()) }}",
+        "options": {}
+      },
+      "id": "a9b7da63-e684-499a-bcd9-efafe2c6e818",
+      "name": "Analyze extracted text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        80
+      ],
+      "notes": "Deterministic parsing: document metadata, stats, entities (emails, URLs, money, dates, percentages), keywords and a scanned-PDF check."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.summarize }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d05cf715-f939-432a-9ff1-3e3d9a4c023b",
+      "name": "Summarize?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'gpt-4o-mini',\n  temperature: 0.2,\n  response_format: { type: 'json_object' },\n  messages: [\n    { role: 'system', content: 'You summarize documents for a busy reader. Reply with JSON only: {\"document_type\": string, \"summary\": string (3-4 sentences), \"key_points\": string[] (3-5 items), \"audience\": string}. Use only facts in the text.' },\n    { role: 'user', content: 'Title: ' + ($json.document.title || $json.pdf_link_text || 'unknown') + '\\nPages: ' + $json.document.pages + '\\n\\n' + $json.text_for_summary }\n  ]\n}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "62f45a50-a808-42a0-8d47-3c03499abeec",
+      "name": "Summarize with OpenAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "KBLGEFMAR7Y26lSV",
+          "name": "Personal"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Optional enrichment. On failure the API still returns the parsed PDF with summary_error set."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify((() => {\n  const a = Object.assign({}, $('Analyze extracted text').first().json);\n  delete a.text_for_summary;\n  const wanted = a.summarize;\n  delete a.summarize;\n  let ai = null;\n  let aiError = null;\n  if (wanted && $('Summarize with OpenAI').isExecuted) {\n    const r = $('Summarize with OpenAI').first().json;\n    try {\n      ai = JSON.parse(r.choices[0].message.content);\n      ai.model = r.model;\n    } catch (e) {\n      aiError = String((r.error && (r.error.message || r.error)) || 'Summary unavailable').slice(0, 300);\n    }\n  }\n  return Object.assign({ ok: true, request_id: a.request_id, ai_summary: ai, summary_error: aiError }, a);\n})()) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d60bef76-a7ca-4dea-be58-ca18b0e4639e",
+      "name": "Respond 200 with parsed PDF",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2464,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Intake & validation\nPOST JSON `{ url, link_text?, pdf_index?, max_pages?, summarize?, include_text? }` with the `X-API-Key` header. Bad input or internal hosts get a 400 before anything is fetched.",
+        "height": 576,
+        "width": 1104,
+        "color": 7
+      },
+      "id": "f67008a6-62c1-4da6-a68c-973bfcb86e42",
+      "name": "Sticky Note e0b782e0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Find the PDF (Puppeteer)\nA `.pdf` URL passes straight through. A web page is rendered in headless Chrome and its PDF links are collected, so JS-built download buttons work too.",
+        "height": 368,
+        "width": 400,
+        "color": 4
+      },
+      "id": "ba4a8e81-bd32-460c-81c9-31866741f1fb",
+      "name": "Sticky Note 963e87ab",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        624,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Download & parse\nDownload the file, confirm it is really a PDF, extract the text, then parse metadata, stats, entities and keywords.",
+        "height": 416,
+        "width": 864,
+        "color": 6
+      },
+      "id": "079205e5-b7f5-4675-bbf7-e9b439d7fe48",
+      "name": "Sticky Note ddbb6e51",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. AI summary & respond\nOptional OpenAI summary. If it fails, the caller still gets the parsed PDF plus `summary_error`.",
+        "height": 336,
+        "width": 1376,
+        "color": 5
+      },
+      "id": "221f1a83-c4ea-4c6d-8cd4-cbafd039708a",
+      "name": "Sticky Note 660c83d5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Failure handling\nEvery stage feeds one classifier: no PDF / not a PDF / unparseable / unreachable -> 422, upstream errors -> 502, timeouts -> 504.",
+        "height": 288,
+        "width": 512,
+        "color": 3
+      },
+      "id": "054b7b71-3829-41f3-9bf9-439dd948eeb5",
+      "name": "Sticky Note 81f26335",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        464
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "68d8f369-ddbc-463c-8142-3762e15812a3",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"body\": {\n    \"url\": \"https://www.berkshirehathaway.com/letters/letters.html\",\n    \"link_text\": \"2024\",\n    \"max_pages\": 50,\n    \"summarize\": true,\n    \"include_text\": false\n  }\n}",
+        "options": {}
+      },
+      "id": "93d2593f-53b0-4c63-bf65-f720b0932a6d",
+      "name": "Sample PDF request (edit me)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -224,
+        240
+      ],
+      "notes": "Same shape as the webhook payload. Change the URL or link_text, then click Execute workflow. With no HTTP caller, the Respond nodes just pass data through; read the result on 'Analyze extracted text' and 'Summarize with OpenAI'."
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n  const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n  const table = (rows) => '<table cellpadding=\"6\" style=\"border-collapse:collapse;font:14px Arial,sans-serif\">' + rows.map(([k, v]) => '<tr><td style=\"color:#555;border-bottom:1px solid #eee;white-space:nowrap;vertical-align:top\"><b>' + esc(k) + '</b></td><td style=\"border-bottom:1px solid #eee\">' + esc(v) + '</td></tr>').join('') + '</table>';\n  const execUrl = 'https://n8n-dev-demo.joseph-lemieux.com/workflow/' + $workflow.id + '/executions/' + $execution.id;\n  const footer = '<p style=\"font:12px Arial,sans-serif;color:#777\">Workflow: ' + esc($workflow.name) + '<br>Execution ' + esc($execution.id) + ' (' + esc($execution.mode) + ') at ' + esc($now.toFormat('yyyy-MM-dd HH:mm:ss ZZZZ')) + '<br><a href=\"' + execUrl + '\">Open this execution in n8n</a></p>';\n  const page = (title, intro, body) => '<div style=\"font:14px Arial,sans-serif;max-width:720px\"><h2 style=\"color:#1a7f37;margin:0 0 8px\">&#9989; ' + esc(title) + '</h2><p>' + intro + '</p>' + body + footer + '</div>';\n  const b64 = (obj) => JSON.stringify(obj, null, 2).base64Encode();\n\n  const a = $('Analyze extracted text').first().json;\n  const d = a.document || {}, s = a.stats || {}, e = a.entities || {};\n  let ai = null;\n  if (a.summarize && $('Summarize with OpenAI').isExecuted) {\n    try { ai = JSON.parse($('Summarize with OpenAI').first().json.choices[0].message.content); } catch (err) { ai = null; }\n  }\n  const rows = [\n    ['Started from', a.source_url],\n    ['How it was found', a.mode === 'discovered' ? 'Link \"' + a.pdf_link_text + '\" on page \"' + a.page_title + '\"' : 'Direct PDF link'],\n    ['PDF', a.pdf_url + ' (' + (a.file || {}).size + ')'],\n    ['Title', d.title || '(none in metadata)'],\n    ['Pages / words', d.pages + ' pages, ' + s.words + ' words'],\n    ['Created', d.created],\n    ['Top keywords', (a.top_keywords || []).slice(0, 8).map((k) => k.word).join(', ')],\n    ['Money found', (e.money || []).slice(0, 6).join(', ') || 'none'],\n    ['Emails found', (e.emails || []).slice(0, 6).join(', ') || 'none'],\n    ['Phones found', (e.phone_numbers || []).slice(0, 6).join(', ') || 'none']\n  ];\n  const aiHtml = ai ? '<h3 style=\"margin:16px 0 4px\">AI summary</h3><p>' + esc(ai.summary) + '</p><ul>' + (ai.key_points || []).map((p) => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '';\n  const report = Object.assign({}, a, { ai_summary: ai });\n  delete report.text_for_summary;\n  return {\n    email_subject: 'Puppeteer PDF parsed: ' + (a.mode === 'discovered' ? a.page_title + ' / ' + a.pdf_link_text : (d.title || (a.file || {}).name || 'PDF')) + ' (' + d.pages + ' pages, exec ' + $execution.id + ')',\n    email_html: page('PDF found, downloaded and parsed', 'n8n-dev turned <b>' + esc(a.source_url) + '</b> into structured data. Full analysis attached as JSON.', table(rows) + aiHtml),\n    attachment_b64: b64(report),\n    attachment_name: 'pdf-analysis-' + $execution.id + '.json',\n    attachment_mime: 'application/json'\n  };\n})()) }}",
+        "options": {}
+      },
+      "id": "47d4ae46-b7cd-4bf3-a24f-20c6c6c7a028",
+      "name": "Build evidence email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2704,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Runs after the API response is already sent, so email problems never affect the caller."
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "attachment_b64",
+        "binaryPropertyName": "evidence",
+        "options": {
+          "fileName": "={{ $json.attachment_name }}",
+          "mimeType": "={{ $json.attachment_mime }}"
+        }
+      },
+      "id": "ba5c0590-be09-4ea6-a751-41b03b7be65f",
+      "name": "Attach evidence file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        2928,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Screenshot PNG when there is one, otherwise a JSON report, so Gmail always has an attachment."
+    },
+    {
+      "parameters": {
+        "sendTo": "joe.lemieux@n8n.io",
+        "subject": "={{ $('Build evidence email').first().json.email_subject }}",
+        "message": "={{ $('Build evidence email').first().json.email_html }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "evidence"
+              }
+            ]
+          }
+        }
+      },
+      "id": "6a3d105b-fcf5-426d-9cb7-93898f39a749",
+      "name": "Email evidence to Joe",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3152,
+        0
+      ],
+      "webhookId": "cda171da-0125-44a0-8a0b-1e922ee99581",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "eVGy3zigipi8OJ14",
+          "name": "Gmail"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Receive PDF request": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate request": {
+      "main": [
+        [
+          {
+            "node": "Is request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is request valid?": {
+      "main": [
+        [
+          {
+            "node": "Find PDF in headless Chrome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 validation error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find PDF in headless Chrome": {
+      "main": [
+        [
+          {
+            "node": "Normalize PDF lookup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify failure": {
+      "main": [
+        [
+          {
+            "node": "Respond with error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize PDF lookup": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Is it a PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a PDF?": {
+      "main": [
+        [
+          {
+            "node": "Extract text from PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text from PDF": {
+      "main": [
+        [
+          {
+            "node": "Analyze extracted text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze extracted text": {
+      "main": [
+        [
+          {
+            "node": "Summarize?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize?": {
+      "main": [
+        [
+          {
+            "node": "Summarize with OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 with parsed PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize with OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 with parsed PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample PDF request (edit me)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample PDF request (edit me)": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 with parsed PDF": {
+      "main": [
+        [
+          {
+            "node": "Build evidence email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build evidence email": {
+      "main": [
+        [
+          {
+            "node": "Attach evidence file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach evidence file": {
+      "main": [
+        [
+          {
+            "node": "Email evidence to Joe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "availableInMCP": true,
+    "executionOrder": "v1",
+    "redactionPolicy": "none",
+    "executionTimeout": 180,
+    "binaryMode": "separate"
+  },
+  "triggerCount": 1,
+  "versionId": "8cf5baf0-47a6-4bce-ad56-3fd0ce8da9bf",
+  "owner": {
+    "type": "personal",
+    "projectId": "9Qu7G77ANe0l0aLA",
+    "projectName": "Joe Lemieux <joe.lemieux@n8n.io>",
+    "personalEmail": "joe.lemieux@n8n.io"
+  },
+  "parentFolderId": null,
+  "isArchived": false,
+  "nodeGroups": []
+}
