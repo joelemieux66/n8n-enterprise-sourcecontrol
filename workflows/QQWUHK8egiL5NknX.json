@@ -1,0 +1,89 @@
+{
+  "id": "QQWUHK8egiL5NknX",
+  "name": "Puppeteer smoke test (local Chromium)",
+  "description": "Smoke test for n8n-nodes-puppeteer using the Chromium baked into the custom n8n-chromium image (PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium).",
+  "nodes": [
+    {
+      "id": "e1e8ee84-677f-4111-b935-74670c3a42d1",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5321ea57-0dd0-4957-ba0f-cdc6df11e285",
+      "name": "Get Page Title",
+      "type": "n8n-nodes-puppeteer.puppeteer",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "operation": "runCustomScript",
+        "scriptCode": "await $page.goto('https://example.com', { waitUntil: 'networkidle2' });\nconst title = await $page.title();\nconst heading = await $page.$eval('h1', el => el.textContent).catch(() => null);\nconst browser = await $browser.version();\nreturn [{ json: { title, heading, browser, url: $page.url() } }];"
+      }
+    },
+    {
+      "id": "38b3e5a3-5da0-4216-ab9c-6f6d250daa70",
+      "name": "Screenshot",
+      "type": "n8n-nodes-puppeteer.puppeteer",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "operation": "getScreenshot",
+        "url": "https://example.com",
+        "imageType": "png",
+        "dataPropertyName": "data"
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Page Title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Page Title": {
+      "main": [
+        [
+          {
+            "node": "Screenshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "availableInMCP": true,
+    "executionOrder": "v1",
+    "redactionPolicy": "none"
+  },
+  "triggerCount": 0,
+  "versionId": "ca39175a-214b-4f0a-b313-3dc6920715a6",
+  "owner": {
+    "type": "personal",
+    "projectId": "9Qu7G77ANe0l0aLA",
+    "projectName": "Joe Lemieux <joe.lemieux@n8n.io>",
+    "personalEmail": "joe.lemieux@n8n.io"
+  },
+  "parentFolderId": null,
+  "isArchived": false,
+  "nodeGroups": []
+}
