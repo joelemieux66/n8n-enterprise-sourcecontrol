@@ -1,0 +1,38 @@
+{
+  "id": "xoVW5LR2iKB38ZyT",
+  "name": "Onboarding Case Routing",
+  "columns": [
+    {
+      "id": "pNemYjTqxd500nXN",
+      "name": "route_key",
+      "type": "string",
+      "index": 0
+    },
+    {
+      "id": "EyaI1zCYHa7H2loY",
+      "name": "team_name",
+      "type": "string",
+      "index": 1
+    },
+    {
+      "id": "9vdVB5RqfmL3mCem",
+      "name": "owner_id",
+      "type": "string",
+      "index": 2
+    },
+    {
+      "id": "8xpHkJuZn3cNkiOh",
+      "name": "priority",
+      "type": "string",
+      "index": 3
+    }
+  ],
+  "ownedBy": {
+    "type": "personal",
+    "projectId": "9Qu7G77ANe0l0aLA",
+    "projectName": "Joe Lemieux <joe.lemieux@n8n.io>",
+    "personalEmail": "joe.lemieux@n8n.io"
+  },
+  "createdAt": "2026-12-09T14:05:57.957Z",
+  "updatedAt": "2026-12-09T14:06:02.183Z"
+}
