@@ -1,6 +1,7 @@
 {
   "id": "VjZ8UMkT85Bp2mZX",
   "name": "GitHub to n8n Environment Promotion",
+  "description": "GitOps promotion pipeline: GitHub PR-merge events trigger a Source Control Pull on the matching n8n instance (staging or prod), so each environment always reflects what was reviewed and merged.",
   "nodes": [
     {
       "parameters": {

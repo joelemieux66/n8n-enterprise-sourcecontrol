@@ -1,0 +1,919 @@
+{
+  "id": "IpgVBP7oXLIFoZ2f",
+  "name": "Audit website with headless Chrome (Puppeteer demo)",
+  "description": "Demo API: POST a URL and a headless Chrome (n8n-nodes-puppeteer on the local Chromium image) returns an SEO/performance/console-error audit plus screenshot. Built to show Puppeteer robustly: SSRF guard, in-script retry, classified 4xx/5xx errors, Data Tab",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "puppeteer/site-audit",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e5f7fe1e-e65a-457a-8b91-74b050f780dc",
+      "name": "Receive audit request",
+      "webhookId": "63e1e700-5928-46d3-b800-b1a390be9aba",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gxuPMWHAI0crY2Cl",
+          "name": "Puppeteer Site Audit API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n  const b = ($json.body && typeof $json.body === 'object') ? $json.body : {};\n  const errors = [];\n  const schema = {\n    url: 'string, required. http(s) URL or bare domain, public hosts only',\n    full_page: 'boolean, optional, default false',\n    include_screenshot: 'boolean, optional, default true (adds screenshot_base64 to the response)',\n    viewport_width: 'number, optional, 320-2560, default 1366'\n  };\n  let url = typeof b.url === 'string' ? b.url.trim() : '';\n  if (!url) {\n    errors.push({ field: 'url', issue: 'required non-empty string' });\n  } else {\n    if (!/^[a-z][a-z0-9+.-]*:\\/\\//i.test(url)) url = 'https://' + url;\n    const m = /^(https?):\\/\\/(\\[[^\\]]+\\]|[^\\/?#:@\\s]+)(:\\d{1,5})?([\\/?#][^\\s]*)?$/i.exec(url);\n    if (!m) {\n      errors.push({ field: 'url', issue: 'must be a valid http(s) URL without credentials or spaces' });\n    } else {\n      const h = m[2].toLowerCase().replace(/^\\[|\\]$/g, '');\n      const internal = h === 'localhost'\n        || (h.indexOf('.') === -1 && h.indexOf(':') === -1)\n        || /\\.(local|internal|localhost|svc|cluster\\.local)$/.test(h)\n        || /^(127|10|0)\\./.test(h) || /^169\\.254\\./.test(h) || /^192\\.168\\./.test(h) || /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(h)\n        || h === '::1' || /^(fc|fd|fe80)/.test(h);\n      if (internal) errors.push({ field: 'url', issue: 'internal, private and single-label hosts are not allowed' });\n      if (url.length > 2048) errors.push({ field: 'url', issue: 'must be at most 2048 characters' });\n    }\n  }\n  if (b.full_page !== undefined && typeof b.full_page !== 'boolean') errors.push({ field: 'full_page', issue: 'must be boolean' });\n  if (b.include_screenshot !== undefined && typeof b.include_screenshot !== 'boolean') errors.push({ field: 'include_screenshot', issue: 'must be boolean' });\n  const vw = b.viewport_width === undefined ? 1366 : b.viewport_width;\n  if (typeof vw !== 'number' || !Number.isInteger(vw) || vw < 320 || vw > 2560) errors.push({ field: 'viewport_width', issue: 'must be an integer between 320 and 2560' });\n  return {\n    valid: errors.length === 0,\n    validationError: errors.length ? 'Request body failed validation' : null,\n    details: errors,\n    requiredSchema: schema,\n    request_id: String($execution.id),\n    requested_at: $now.toISO(),\n    request: {\n      url: url,\n      full_page: b.full_page === true,\n      include_screenshot: b.include_screenshot !== false,\n      viewport_width: typeof vw === 'number' ? vw : 1366\n    }\n  };\n})()) }}",
+        "options": {}
+      },
+      "id": "866b84e2-daf1-442e-8ea4-505f2b74f0f7",
+      "name": "Validate request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ],
+      "notes": "Schema + SSRF validation. The audit script re-checks every browser request (redirects, subresources) against the same host rules."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2d4cb292-7629-4192-a872-9a517c76bfcb",
+      "name": "Is request valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "runCustomScript",
+        "scriptCode": "// Runs inside n8n-nodes-puppeteer (vm2). $json = output of \"Validate request\".\nconst req = $json.request;\n\n// SSRF guard: never let the browser talk to cluster / private hosts, including via redirects or subresources.\nconst isBlockedHost = (host) => {\n  const h = String(host || '').toLowerCase().replace(/^\\[|\\]$/g, '');\n  if (!h || h === 'localhost') return true;\n  if (h.indexOf('.') === -1 && h.indexOf(':') === -1) return true; // single-label names (k8s services)\n  if (/\\.(local|internal|localhost|svc|cluster\\.local)$/.test(h)) return true;\n  if (/^(127|10|0)\\./.test(h) || /^169\\.254\\./.test(h) || /^192\\.168\\./.test(h) || /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(h)) return true;\n  if (h === '::1' || /^(fc|fd|fe80)/.test(h)) return true;\n  return false;\n};\nconst hostOf = (u) => { const m = /^[a-z]+:\\/\\/(\\[[^\\]]+\\]|[^\\/?#:]+)/i.exec(u); return m ? m[1] : ''; };\n\nconst consoleErrors = [];\nconst failedRequests = [];\nconst blockedRequests = [];\n$page.on('console', (m) => { if (m.type() === 'error' && consoleErrors.length < 20) consoleErrors.push(m.text().slice(0, 300)); });\n$page.on('pageerror', (e) => { if (consoleErrors.length < 20) consoleErrors.push(String((e && e.message) || e).slice(0, 300)); });\n$page.on('requestfailed', (r) => {\n  const f = r.failure();\n  if (f && f.errorText === 'net::ERR_BLOCKED_BY_CLIENT') return;\n  if (failedRequests.length < 20) failedRequests.push({ url: r.url().slice(0, 200), reason: f ? f.errorText : 'unknown' });\n});\nawait $page.setRequestInterception(true);\n$page.on('request', (r) => {\n  if (r.isInterceptResolutionHandled && r.isInterceptResolutionHandled()) return;\n  const u = r.url();\n  if (/^https?:/i.test(u) && isBlockedHost(hostOf(u))) {\n    if (blockedRequests.length < 20) blockedRequests.push(u.slice(0, 200));\n    return r.abort('blockedbyclient');\n  }\n  return r.continue();\n});\n\nawait $page.setViewport({ width: req.viewport_width, height: 900 });\n\n// Navigate with one retry for transient failures. Permanent failures (DNS, blocked, TLS) fail fast.\nconst started = Date.now();\nlet response = null;\nlet lastError = null;\nlet partial = false;\nfor (let attempt = 1; attempt <= 2; attempt++) {\n  try {\n    response = await $page.goto(req.url, { waitUntil: 'networkidle2', timeout: 30000 });\n    lastError = null;\n    break;\n  } catch (e) {\n    lastError = e;\n    if (/ERR_NAME_NOT_RESOLVED|ERR_BLOCKED_BY_CLIENT|ERR_INVALID_URL|ERR_CERT|ERR_SSL/.test(e.message)) break;\n    if (/timeout/i.test(e.message) && $page.url() !== 'about:blank') { partial = true; lastError = null; break; }\n    await new Promise((resolve) => setTimeout(resolve, 2000));\n  }\n}\nif (lastError) throw lastError;\nconst loadMs = Date.now() - started;\nconst finalUrl = $page.url();\n\nconst audit = await $page.evaluate(() => {\n  const text = (document.body && document.body.innerText) || '';\n  const meta = (n) => {\n    const el = document.querySelector('meta[name=\"' + n + '\"]') || document.querySelector('meta[property=\"' + n + '\"]');\n    return el ? el.getAttribute('content') : null;\n  };\n  const links = Array.from(document.querySelectorAll('a[href]'));\n  const internal = links.filter((a) => { try { return new URL(a.href, location.href).host === location.host; } catch (e) { return false; } }).length;\n  const imgs = Array.from(document.images);\n  const nav = performance.getEntriesByType('navigation')[0];\n  const canonical = document.querySelector('link[rel=\"canonical\"]');\n  return {\n    title: document.title || null,\n    meta_description: meta('description'),\n    og_title: meta('og:title'),\n    canonical: canonical ? canonical.href : null,\n    lang: document.documentElement.lang || null,\n    h1: Array.from(document.querySelectorAll('h1')).map((h) => h.innerText.trim()).filter(Boolean).slice(0, 5),\n    heading_counts: {\n      h1: document.querySelectorAll('h1').length,\n      h2: document.querySelectorAll('h2').length,\n      h3: document.querySelectorAll('h3').length,\n    },\n    word_count: text.split(/\\s+/).filter(Boolean).length,\n    link_count: links.length,\n    internal_links: internal,\n    external_links: links.length - internal,\n    image_count: imgs.length,\n    images_missing_alt: imgs.filter((i) => !i.hasAttribute('alt')).length,\n    form_count: document.forms.length,\n    script_count: document.scripts.length,\n    timing: nav ? {\n      ttfb_ms: Math.round(nav.responseStart),\n      dom_content_loaded_ms: Math.round(nav.domContentLoadedEventEnd),\n      load_event_ms: Math.round(nav.loadEventEnd),\n      transfer_kb: Math.round((nav.transferSize || 0) / 1024),\n    } : null,\n  };\n});\n\nlet screenshot = null;\nlet screenshotError = null;\ntry {\n  screenshot = await $page.screenshot({ type: 'png', fullPage: req.full_page, encoding: 'base64' });\n} catch (e) {\n  screenshotError = String(e.message).slice(0, 200);\n}\n\nconst httpStatus = response ? response.status() : null;\n// JSON round-trip strips vm2 proxies so n8n stores plain data.\nconst json = JSON.parse(JSON.stringify(Object.assign({\n  request_id: $json.request_id,\n  url: req.url,\n  final_url: finalUrl,\n  http_status: httpStatus,\n  http_ok: httpStatus === null ? null : httpStatus < 400,\n  navigation_partial: partial,\n  load_ms: loadMs,\n  browser: await $browser.version(),\n}, audit, {\n  console_error_count: consoleErrors.length,\n  console_errors: consoleErrors,\n  failed_requests: failedRequests,\n  blocked_requests: blockedRequests,\n  screenshot: screenshot ? { mime_type: 'image/png', approx_bytes: Math.round(screenshot.length * 3 / 4), full_page: req.full_page } : null,\n  screenshot_error: screenshotError,\n})));\nif (screenshot && req.include_screenshot) json.screenshot_base64 = screenshot;\n\n// pairedItem lets downstream nodes use $('Audit page in headless Chrome').item\nreturn [{ json, pairedItem: { item: typeof $itemIndex === 'number' ? $itemIndex : 0 } }];\n",
+        "options": {
+          "batchSize": 1,
+          "protocolTimeout": 90000
+        }
+      },
+      "id": "b411e3fc-6fec-4a5c-a831-7069f1483946",
+      "name": "Audit page in headless Chrome",
+      "type": "n8n-nodes-puppeteer.puppeteer",
+      "typeVersion": 1,
+      "position": [
+        672,
+        96
+      ],
+      "onError": "continueErrorOutput",
+      "notes": "Uses the Chromium baked into the n8n-chromium image. Navigation retry lives in the script because continueErrorOutput disables node-level retry."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "error_message",
+              "value": "={{ String($json.error || $json.message || \"Unknown browser error\").slice(0, 500) }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "error_code",
+              "value": "={{ (() => {\n  const msg = String($json.error || $json.message || '');\n  if (/ERR_BLOCKED_BY_CLIENT|BLOCKED_TARGET/.test(msg)) return 'blocked_target';\n  if (/ERR_NAME_NOT_RESOLVED|ERR_ADDRESS_UNREACHABLE|ERR_CONNECTION_REFUSED|ERR_CERT|ERR_SSL|ERR_INVALID_URL/.test(msg)) return 'unreachable_url';\n  if (/timeout/i.test(msg)) return 'navigation_timeout';\n  return 'page_error';\n})() }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "request_id",
+              "value": "={{ $('Validate request').item.json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "url",
+              "value": "={{ $('Validate request').item.json.request.url }}",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "requested_at",
+              "value": "={{ $('Validate request').item.json.requested_at }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "258de1d9-4896-4bff-b0d7-3e79fc234c57",
+      "name": "Classify browser failure",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "status_code",
+              "value": "={{ ({ blocked_target: 422, unreachable_url: 422, navigation_timeout: 504, page_error: 502 })[$json.error_code] || 500 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "2dbae7d7-0bdd-4589-b5df-a6f1b78914c5",
+      "name": "Map failure to HTTP status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pAkrGXbEhk6U0mze",
+          "cachedResultName": "puppeteer_site_audits"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $json.request_id }}",
+            "status": "failed",
+            "url": "={{ $json.url }}",
+            "error_code": "={{ $json.error_code }}",
+            "error_message": "={{ $json.error_message }}",
+            "requested_at": "={{ $json.requested_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_url",
+              "displayName": "final_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "http_status",
+              "displayName": "http_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "load_ms",
+              "displayName": "load_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "word_count",
+              "displayName": "word_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link_count",
+              "displayName": "link_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "images_missing_alt",
+              "displayName": "images_missing_alt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "console_error_count",
+              "displayName": "console_error_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_code",
+              "displayName": "error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cd1f05ab-9d40-406d-b928-b70f8ac73f4b",
+      "name": "Log failed audit",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "position": [
+        1824,
+        656
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $('Map failure to HTTP status').item.json.error_code, message: $('Map failure to HTTP status').item.json.error_message, request_id: $('Map failure to HTTP status').item.json.request_id, url: $('Map failure to HTTP status').item.json.url, retryable: ['navigation_timeout', 'page_error'].includes($('Map failure to HTTP status').item.json.error_code) }) }}",
+        "options": {
+          "responseCode": "={{ $('Map failure to HTTP status').item.json.status_code }}"
+        }
+      },
+      "id": "244666fc-6e14-4bdb-a1e8-5b1fad92a3e7",
+      "name": "Respond with audit error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2048,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"validation_error\", message: $json.validationError, details: $json.details, request_schema: $json.requiredSchema }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "44496cfb-8728-415a-9fd3-f64ab8e80009",
+      "name": "Respond 400 validation error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pAkrGXbEhk6U0mze",
+          "cachedResultName": "puppeteer_site_audits"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $json.request_id }}",
+            "status": "success",
+            "url": "={{ $json.url }}",
+            "final_url": "={{ $json.final_url }}",
+            "http_status": "={{ $json.http_status }}",
+            "title": "={{ $json.title }}",
+            "load_ms": "={{ $json.load_ms }}",
+            "word_count": "={{ $json.word_count }}",
+            "link_count": "={{ $json.link_count }}",
+            "images_missing_alt": "={{ $json.images_missing_alt }}",
+            "console_error_count": "={{ $json.console_error_count }}",
+            "requested_at": "={{ $('Validate request').first().json.requested_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "final_url",
+              "displayName": "final_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "http_status",
+              "displayName": "http_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "load_ms",
+              "displayName": "load_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "word_count",
+              "displayName": "word_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "link_count",
+              "displayName": "link_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "images_missing_alt",
+              "displayName": "images_missing_alt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "console_error_count",
+              "displayName": "console_error_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error_code",
+              "displayName": "error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e3cbdf85-ed8b-4534-bc45-e6341a998306",
+      "name": "Log successful audit",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "position": [
+        1472,
+        160
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify(Object.assign({ ok: true, request_id: $('Normalize audit result').first().json.request_id, audit: Object.fromEntries(Object.entries($('Normalize audit result').first().json).filter(e => e[0] !== 'screenshot_base64')) }, $('Normalize audit result').first().json.screenshot_base64 ? { screenshot_base64: $('Normalize audit result').first().json.screenshot_base64 } : {})) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1600f9b7-c804-4e92-abf5-7e45e32aa584",
+      "name": "Respond 200 with audit",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1648,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Intake & validation\nPOST JSON `{ url, full_page?, include_screenshot?, viewport_width? }` with the API key header. Bad input (missing URL, internal/private hosts) gets a 400 before any browser starts.",
+        "height": 320,
+        "width": 832,
+        "color": 7
+      },
+      "id": "aef7fba8-6087-42eb-9b4e-178d94a50d2d",
+      "name": "Sticky Note 864ba72a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Headless Chrome audit\nOne Puppeteer script: SSRF-safe request interception, navigation retry, SEO + performance + console-error capture, and a PNG screenshot (binary `screenshot`).",
+        "height": 560,
+        "width": 608,
+        "color": 4
+      },
+      "id": "5e9efdf7-5a35-499e-84e0-3757cdb23723",
+      "name": "Sticky Note 0ce11c74",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Log & respond\nEvery request is written to Data Table `puppeteer_site_audits`. Logging failures never block the API response. Rows older than 90 days are purged nightly.",
+        "height": 224,
+        "width": 384,
+        "color": 5
+      },
+      "id": "dc5f36d7-24eb-4287-862b-48f2b7f2d5fa",
+      "name": "Sticky Note a84dd465",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Failure handling\nBrowser errors are classified: `unreachable_url`/`blocked_target` -> 422, `navigation_timeout` -> 504, anything else -> 502. Logged, then returned as structured JSON.",
+        "height": 384,
+        "width": 1024,
+        "color": 3
+      },
+      "id": "0896b174-de76-4a31-b6c5-16022718ce88",
+      "name": "Sticky Note 081be2ba",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "ba08c7ab-716b-408d-8301-4181ce46101d",
+      "name": "Normalize audit result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1312,
+        160
+      ],
+      "notes": "Re-serializes the Puppeteer output. Script results are vm2 sandbox objects that n8n cannot clone, so $('Audit page...') lookups from later nodes fail with 'could not be cloned'."
+    },
+    {
+      "parameters": {},
+      "id": "75da9fe7-4b2a-4350-ac6d-3d4a52aa8da4",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"body\": {\n    \"url\": \"https://www.bbc.com\",\n    \"full_page\": false,\n    \"include_screenshot\": true,\n    \"viewport_width\": 1366\n  }\n}",
+        "options": {}
+      },
+      "id": "e141110f-5d57-49b6-ae01-9a91f262647c",
+      "name": "Sample audit request (edit me)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -224,
+        240
+      ],
+      "notes": "Same shape as the webhook payload. Change the URL or options, then click Execute workflow. With no HTTP caller, the Respond nodes just pass data through; read the result on 'Normalize audit result'."
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n  const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n  const table = (rows) => '<table cellpadding=\"6\" style=\"border-collapse:collapse;font:14px Arial,sans-serif\">' + rows.map(([k, v]) => '<tr><td style=\"color:#555;border-bottom:1px solid #eee;white-space:nowrap;vertical-align:top\"><b>' + esc(k) + '</b></td><td style=\"border-bottom:1px solid #eee\">' + esc(v) + '</td></tr>').join('') + '</table>';\n  const execUrl = 'https://n8n-dev-demo.joseph-lemieux.com/workflow/' + $workflow.id + '/executions/' + $execution.id;\n  const footer = '<p style=\"font:12px Arial,sans-serif;color:#777\">Workflow: ' + esc($workflow.name) + '<br>Execution ' + esc($execution.id) + ' (' + esc($execution.mode) + ') at ' + esc($now.toFormat('yyyy-MM-dd HH:mm:ss ZZZZ')) + '<br><a href=\"' + execUrl + '\">Open this execution in n8n</a></p>';\n  const page = (title, intro, body) => '<div style=\"font:14px Arial,sans-serif;max-width:720px\"><h2 style=\"color:#1a7f37;margin:0 0 8px\">&#9989; ' + esc(title) + '</h2><p>' + intro + '</p>' + body + footer + '</div>';\n  const b64 = (obj) => JSON.stringify(obj, null, 2).base64Encode();\n\n  const a = $('Normalize audit result').first().json;\n  const t = a.timing || {};\n  const rows = [\n    ['Page', a.final_url],\n    ['HTTP status', a.http_status],\n    ['Title', a.title],\n    ['H1', (a.h1 || []).join(' | ') || 'none'],\n    ['Meta description', a.meta_description || 'missing'],\n    ['Words / links', a.word_count + ' words, ' + a.link_count + ' links'],\n    ['Images missing alt', a.images_missing_alt + ' of ' + a.image_count],\n    ['JS console errors', a.console_error_count],\n    ['Timing', 'TTFB ' + t.ttfb_ms + ' ms, DOM ready ' + t.dom_content_loaded_ms + ' ms, total ' + a.load_ms + ' ms'],\n    ['Browser', a.browser]\n  ];\n  const shot = a.screenshot_base64;\n  const host = String(a.final_url || 'page').split('/')[2] || 'page';\n  return {\n    email_subject: 'Puppeteer site audit OK: ' + host + ' (exec ' + $execution.id + ')',\n    email_html: page('Site audit completed', 'Headless Chrome on n8n-dev loaded <b>' + esc(a.final_url) + '</b> and audited it. ' + (shot ? 'Screenshot attached.' : 'No screenshot was requested; the full result is attached as JSON.'), table(rows)),\n    attachment_b64: shot || b64(a),\n    attachment_name: shot ? host + '-screenshot.png' : host + '-audit.json',\n    attachment_mime: shot ? 'image/png' : 'application/json'\n  };\n})()) }}",
+        "options": {}
+      },
+      "id": "67defc17-19bc-48d5-98fc-c1317a90d916",
+      "name": "Build evidence email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1984,
+        144
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Runs after the API response is already sent, so email problems never affect the caller."
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "attachment_b64",
+        "binaryPropertyName": "evidence",
+        "options": {
+          "fileName": "={{ $json.attachment_name }}",
+          "mimeType": "={{ $json.attachment_mime }}"
+        }
+      },
+      "id": "d1aa85d8-a462-4510-840b-8e8587bb1b90",
+      "name": "Attach evidence file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Screenshot PNG when there is one, otherwise a JSON report, so Gmail always has an attachment."
+    }
+  ],
+  "connections": {
+    "Receive audit request": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate request": {
+      "main": [
+        [
+          {
+            "node": "Is request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is request valid?": {
+      "main": [
+        [
+          {
+            "node": "Audit page in headless Chrome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 validation error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit page in headless Chrome": {
+      "main": [
+        [
+          {
+            "node": "Normalize audit result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify browser failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify browser failure": {
+      "main": [
+        [
+          {
+            "node": "Map failure to HTTP status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map failure to HTTP status": {
+      "main": [
+        [
+          {
+            "node": "Log failed audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log failed audit": {
+      "main": [
+        [
+          {
+            "node": "Respond with audit error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log successful audit": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 with audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize audit result": {
+      "main": [
+        [
+          {
+            "node": "Log successful audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample audit request (edit me)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample audit request (edit me)": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 with audit": {
+      "main": [
+        [
+          {
+            "node": "Build evidence email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build evidence email": {
+      "main": [
+        [
+          {
+            "node": "Attach evidence file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach evidence file": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "availableInMCP": true,
+    "executionOrder": "v1",
+    "redactionPolicy": "none",
+    "executionTimeout": 180,
+    "binaryMode": "separate"
+  },
+  "triggerCount": 1,
+  "versionId": "ee18344f-1583-4119-bf38-00360c54ace7",
+  "owner": {
+    "type": "personal",
+    "projectId": "9Qu7G77ANe0l0aLA",
+    "projectName": "Joe Lemieux <joe.lemieux@n8n.io>",
+    "personalEmail": "joe.lemieux@n8n.io"
+  },
+  "parentFolderId": null,
+  "isArchived": false,
+  "nodeGroups": [
+    {
+      "id": "e684e241-d804-4b74-b01a-31d74f8cb65c",
+      "name": "Log & respond (success)",
+      "nodeIds": [
+        "ba08c7ab-716b-408d-8301-4181ce46101d",
+        "e3cbdf85-ed8b-4534-bc45-e6341a998306",
+        "1600f9b7-c804-4e92-abf5-7e45e32aa584"
+      ],
+      "description": "Normalize browser output, write audit row, return 200 with audit JSON and optional screenshot"
+    },
+    {
+      "id": "4591c3ef-9fe8-4fd5-b360-062ebf6200dd",
+      "name": "Failure handling",
+      "nodeIds": [
+        "258de1d9-4896-4bff-b0d7-3e79fc234c57",
+        "2dbae7d7-0bdd-4589-b5df-a6f1b78914c5",
+        "cd1f05ab-9d40-406d-b928-b70f8ac73f4b",
+        "244666fc-6e14-4bdb-a1e8-5b1fad92a3e7"
+      ],
+      "description": "Classify browser error, map to 422/502/504, log, respond"
+    }
+  ]
+}
