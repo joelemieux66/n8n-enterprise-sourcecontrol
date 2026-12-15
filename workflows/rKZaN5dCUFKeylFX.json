@@ -1,0 +1,67 @@
+{
+  "id": "rKZaN5dCUFKeylFX",
+  "name": "Template Test",
+  "description": null,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "733d4825-f570-44b2-8624-fcf05b9b4eac",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "account",
+        "operation": "addNote",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "429a355f-061d-4c2b-a523-94ae843c877d",
+      "name": "Add a note to an account",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "sfDummyOAuth2b22",
+          "name": "Salesforce (dummy)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Add a note to an account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "triggerCount": 0,
+  "versionId": "ad69ef8a-4e90-4329-9e0d-4aa1fddcaf88",
+  "owner": {
+    "type": "personal",
+    "projectId": "9Qu7G77ANe0l0aLA",
+    "projectName": "Joe Lemieux <joe.lemieux@n8n.io>",
+    "personalEmail": "joe.lemieux@n8n.io"
+  },
+  "parentFolderId": null,
+  "isArchived": false,
+  "nodeGroups": []
+}
