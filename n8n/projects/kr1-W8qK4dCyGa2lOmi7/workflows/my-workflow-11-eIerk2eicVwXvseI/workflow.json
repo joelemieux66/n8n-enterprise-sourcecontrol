@@ -1,0 +1,57 @@
+{
+	"id": "eIerk2eicVwXvseI",
+	"name": "My workflow 11",
+	"nodes": [
+		{
+			"id": "10502653-c865-42aa-8b9a-f8deb62cef89",
+			"name": "When clicking ‘Execute workflow’",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [
+				-32,
+				0
+			],
+			"parameters": {}
+		},
+		{
+			"id": "10fc5849-006c-4f03-a37a-57d2e99f22ee",
+			"name": "Get many messages",
+			"type": "n8n-nodes-base.gmail",
+			"typeVersion": 2.2,
+			"position": [
+				224,
+				0
+			],
+			"parameters": {
+				"operation": "getAll",
+				"filters": {}
+			},
+			"credentials": {
+				"gmailOAuth2": {
+					"id": "FJjrHUYkH2SBX5ZY"
+				}
+			},
+			"webhookId": "5ef9c98d-8aea-4681-b91a-4810f6afa5a3"
+		}
+	],
+	"connections": {
+		"When clicking ‘Execute workflow’": {
+			"main": [
+				[
+					{
+						"node": "Get many messages",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1",
+		"binaryMode": "separate"
+	},
+	"parentFolderId": null,
+	"isArchived": false,
+	"tagIds": []
+}

@@ -1,0 +1,172 @@
+{
+	"id": "RAYs5HwWQUVMwaMu",
+	"name": "Databricks",
+	"nodes": [
+		{
+			"id": "28269159-6180-42f2-98ed-b1149e87c4ab",
+			"name": "Basic LLM Chain",
+			"type": "@n8n/n8n-nodes-langchain.chainLlm",
+			"typeVersion": 1.9,
+			"position": [
+				272,
+				0
+			],
+			"parameters": {
+				"batching": {}
+			}
+		},
+		{
+			"id": "af037453-3e4f-472c-9b9b-438b5dcb2880",
+			"name": "Databricks Chat Model",
+			"type": "@n8n/n8n-nodes-langchain.lmChatDatabricks",
+			"typeVersion": 1,
+			"position": [
+				272,
+				192
+			],
+			"parameters": {
+				"model": {
+					"__rl": true,
+					"mode": "list",
+					"value": ""
+				},
+				"options": {}
+			}
+		},
+		{
+			"id": "69f1f6cb-e561-4bb7-b554-a87203ab7d91",
+			"name": "Databricks Genie One MCP",
+			"type": "@n8n/mcp-registry.databricksGenie",
+			"typeVersion": 1.1,
+			"position": [
+				784,
+				240
+			],
+			"parameters": {
+				"options": {}
+			}
+		},
+		{
+			"id": "4cdc7c4d-a645-454e-99b6-66e8a980fac8",
+			"name": "AI Agent",
+			"type": "@n8n/n8n-nodes-langchain.agent",
+			"typeVersion": 3.1,
+			"position": [
+				640,
+				0
+			],
+			"parameters": {
+				"options": {}
+			}
+		},
+		{
+			"id": "36eff357-550f-41bc-a4be-0a141bd69693",
+			"name": "Databricks Trigger",
+			"type": "n8n-nodes-base.databricksTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				0
+			],
+			"parameters": {
+				"pollTimes": {
+					"item": [
+						{
+							"mode": "everyMinute"
+						}
+					]
+				},
+				"jobId": {
+					"__rl": true,
+					"mode": "list",
+					"value": ""
+				},
+				"events": [
+					"runStarted"
+				]
+			}
+		},
+		{
+			"id": "50813245-ae6a-4169-9f88-f0e64e6fcded",
+			"name": "Databricks Chat Model1",
+			"type": "@n8n/n8n-nodes-langchain.lmChatDatabricks",
+			"typeVersion": 1,
+			"position": [
+				608,
+				176
+			],
+			"parameters": {
+				"model": {
+					"__rl": true,
+					"mode": "list",
+					"value": ""
+				},
+				"options": {}
+			}
+		}
+	],
+	"connections": {
+		"Databricks Chat Model": {
+			"ai_languageModel": [
+				[
+					{
+						"node": "Basic LLM Chain",
+						"type": "ai_languageModel",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Basic LLM Chain": {
+			"main": [
+				[
+					{
+						"node": "AI Agent",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Databricks Genie One MCP": {
+			"ai_tool": [
+				[
+					{
+						"node": "AI Agent",
+						"type": "ai_tool",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Databricks Trigger": {
+			"main": [
+				[
+					{
+						"node": "Basic LLM Chain",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Databricks Chat Model1": {
+			"ai_languageModel": [
+				[
+					{
+						"node": "AI Agent",
+						"type": "ai_languageModel",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1",
+		"binaryMode": "separate"
+	},
+	"parentFolderId": null,
+	"isArchived": false,
+	"tagIds": []
+}

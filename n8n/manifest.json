@@ -8,6 +8,84 @@
 			"name": "DevOps — GitHub PR Review (multi-agent)",
 			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/devops-peYCBUYHSMGDH7vA/workflows/devops-github-pr-review-multi-agent-IFb3KgtlXlj8VUK0",
 			"isArchived": false
+		},
+		{
+			"id": "E6zhIfDdJvknOIZq",
+			"name": "Tool: DocOps Drive ops",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/docops-WUsyDwvHKtAbcamV/tools-rc29Dg7CZGgTxz8V/workflows/tool-docops-drive-ops-E6zhIfDdJvknOIZq",
+			"isArchived": false
+		},
+		{
+			"id": "wADTZS9s6gZG1zbJ",
+			"name": "DocOps — MCP: Docs Sync Tool",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/docops-WUsyDwvHKtAbcamV/workflows/docops-mcp-docs-sync-tool-wADTZS9s6gZG1zbJ",
+			"isArchived": false
+		},
+		{
+			"id": "vOfMnxTbBZFyCwmi",
+			"name": "DocOps — Multi-Agent: Draft → Review (chat)",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/docops-WUsyDwvHKtAbcamV/workflows/docops-multi-agent-draft-review-chat-vOfMnxTbBZFyCwmi",
+			"isArchived": false
+		},
+		{
+			"id": "ZueUI547Q7MO0bVI",
+			"name": "DocOps — RAG: Docs Q&A",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/docops-WUsyDwvHKtAbcamV/workflows/docops-rag-docs-qa-ZueUI547Q7MO0bVI",
+			"isArchived": false
+		},
+		{
+			"id": "YuGM6hvLvIvSCnSk",
+			"name": "SecOps — Alert Triage (multi-agent)",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-alert-triage-multi-agent-YuGM6hvLvIvSCnSk",
+			"isArchived": false
+		},
+		{
+			"id": "NdUaLDHqR50TgOk1",
+			"name": "SecOps — Eval (quick run)",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-eval-quick-run-NdUaLDHqR50TgOk1",
+			"isArchived": true
+		},
+		{
+			"id": "nIGqgE74QeaiBzcz",
+			"name": "SecOps — Eval: Triage accuracy",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-eval-triage-accuracy-nIGqgE74QeaiBzcz",
+			"isArchived": false
+		},
+		{
+			"id": "Rn5Q6FLRfPrC5qBi",
+			"name": "SecOps — MCP: Enrichment Server",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-mcp-enrichment-server-Rn5Q6FLRfPrC5qBi",
+			"isArchived": false
+		},
+		{
+			"id": "9x0WXVgpMJZB2D99",
+			"name": "SecOps — Response Planner (tool)",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-response-planner-tool-9x0WXVgpMJZB2D99",
+			"isArchived": false
+		},
+		{
+			"id": "4SuI7Ysjl3BKXVjO",
+			"name": "SecOps: Seed IR runbooks",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-seed-ir-runbooks-4SuI7Ysjl3BKXVjO",
+			"isArchived": false
+		},
+		{
+			"id": "vjTY6ysgqnODjM2j",
+			"name": "SecOps — Triage Agent (tool)",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G/workflows/secops-triage-agent-tool-vjTY6ysgqnODjM2j",
+			"isArchived": false
+		},
+		{
+			"id": "RAYs5HwWQUVMwaMu",
+			"name": "Databricks",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/workflows/databricks-RAYs5HwWQUVMwaMu",
+			"isArchived": false
+		},
+		{
+			"id": "eIerk2eicVwXvseI",
+			"name": "My workflow 11",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/workflows/my-workflow-11-eIerk2eicVwXvseI",
+			"isArchived": false
 		}
 	],
 	"folders": [
@@ -15,6 +93,21 @@
 			"id": "peYCBUYHSMGDH7vA",
 			"name": "DevOps",
 			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/devops-peYCBUYHSMGDH7vA"
+		},
+		{
+			"id": "WUsyDwvHKtAbcamV",
+			"name": "DocOps",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/docops-WUsyDwvHKtAbcamV"
+		},
+		{
+			"id": "rc29Dg7CZGgTxz8V",
+			"name": "Tools",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/docops-WUsyDwvHKtAbcamV/tools-rc29Dg7CZGgTxz8V"
+		},
+		{
+			"id": "d2viq1Z0dhhc5B8G",
+			"name": "SecOps",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/secops-d2viq1Z0dhhc5B8G"
 		}
 	],
 	"projects": [
@@ -34,6 +127,28 @@
 			"id": "bdIGPcclXfSxFgf7",
 			"name": "Pinecone",
 			"target": "credentials/pinecone-bdIGPcclXfSxFgf7"
+		},
+		{
+			"id": "wEz3JJryhlr1mlll",
+			"name": "Better Stack",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/credentials/better-stack-wEz3JJryhlr1mlll"
+		},
+		{
+			"id": "FJjrHUYkH2SBX5ZY",
+			"name": "Gmail account",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/credentials/gmail-account-FJjrHUYkH2SBX5ZY"
+		},
+		{
+			"id": "dQQIM9H7QiZJno60",
+			"name": "urlscan.io account",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/credentials/urlscanio-account-dQQIM9H7QiZJno60"
+		}
+	],
+	"dataTables": [
+		{
+			"id": "6yVUcRyemEsFpAJy",
+			"name": "SecOps triage eval set",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/data-tables/secops-triage-eval-set-6yVUcRyemEsFpAJy"
 		}
 	],
 	"requirements": {
@@ -56,7 +171,39 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -67,7 +214,133 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"id": "wEz3JJryhlr1mlll",
+				"name": "Better Stack",
+				"type": "httpBearerAuth",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"id": "dQQIM9H7QiZJno60",
+				"name": "urlscan.io account",
+				"type": "urlScanIoApi",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					}
+				]
+			},
+			{
+				"id": "FJjrHUYkH2SBX5ZY",
+				"name": "Gmail account",
+				"type": "gmailOAuth2",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "eIerk2eicVwXvseI"
+					}
+				]
+			}
+		],
+		"dataTables": [
+			{
+				"id": "6yVUcRyemEsFpAJy",
+				"name": "SecOps triage eval set",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "nIGqgE74QeaiBzcz"
+					}
+				]
+			}
+		],
+		"workflows": [
+			{
+				"id": "E6zhIfDdJvknOIZq",
+				"name": "Tool: DocOps Drive ops",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					}
+				]
+			},
+			{
+				"id": "zyp7cVplnCezN8OF",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					}
+				]
+			},
+			{
+				"id": "vjTY6ysgqnODjM2j",
+				"name": "SecOps — Triage Agent (tool)",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "NdUaLDHqR50TgOk1"
+					},
+					{
+						"kind": "workflow",
+						"id": "nIGqgE74QeaiBzcz"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"id": "9x0WXVgpMJZB2D99",
+				"name": "SecOps — Response Planner (tool)",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
 					}
 				]
 			}
@@ -79,7 +352,51 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
+						"id": "E6zhIfDdJvknOIZq"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "NdUaLDHqR50TgOk1"
+					},
+					{
+						"kind": "workflow",
+						"id": "nIGqgE74QeaiBzcz"
+					},
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -99,7 +416,31 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "RAYs5HwWQUVMwaMu"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -109,7 +450,27 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -119,7 +480,31 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -129,7 +514,31 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -139,7 +548,23 @@
 				"usedBy": [
 					{
 						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					},
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
 					}
 				]
 			},
@@ -150,6 +575,14 @@
 					{
 						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "NdUaLDHqR50TgOk1"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
 					}
 				]
 			},
@@ -160,6 +593,18 @@
 					{
 						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
 					}
 				]
 			},
@@ -170,6 +615,328 @@
 					{
 						"kind": "workflow",
 						"id": "IFb3KgtlXlj8VUK0"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.googleDriveTrigger",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.googleDrive",
+				"typeVersion": 3,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "E6zhIfDdJvknOIZq"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.extractFromFile",
+				"typeVersion": 1.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+				"typeVersion": 1.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.chatTrigger",
+				"typeVersion": 1.4,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					},
+					{
+						"kind": "workflow",
+						"id": "ZueUI547Q7MO0bVI"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+				"typeVersion": 2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+				"typeVersion": 2.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "wADTZS9s6gZG1zbJ"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+				"typeVersion": 1.4,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					}
+				]
+			},
+			{
+				"type": "@n8n/mcp-registry.notion",
+				"typeVersion": 1.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "vOfMnxTbBZFyCwmi"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.executeWorkflowTrigger",
+				"typeVersion": 1.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "9x0WXVgpMJZB2D99"
+					},
+					{
+						"kind": "workflow",
+						"id": "E6zhIfDdJvknOIZq"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.switch",
+				"typeVersion": 3.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "E6zhIfDdJvknOIZq"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.manualTrigger",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "eIerk2eicVwXvseI"
+					},
+					{
+						"kind": "workflow",
+						"id": "NdUaLDHqR50TgOk1"
+					},
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.guardrails",
+				"typeVersion": 2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.wait",
+				"typeVersion": 1.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.httpRequest",
+				"typeVersion": 4.4,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "YuGM6hvLvIvSCnSk"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.code",
+				"typeVersion": 2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "4SuI7Ysjl3BKXVjO"
+					},
+					{
+						"kind": "workflow",
+						"id": "NdUaLDHqR50TgOk1"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.urlScanIoTool",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "Rn5Q6FLRfPrC5qBi"
+					},
+					{
+						"kind": "workflow",
+						"id": "vjTY6ysgqnODjM2j"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.evaluationTrigger",
+				"typeVersion": 4.7,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "nIGqgE74QeaiBzcz"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.executeWorkflow",
+				"typeVersion": 1.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "nIGqgE74QeaiBzcz"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.evaluation",
+				"typeVersion": 4.8,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "nIGqgE74QeaiBzcz"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.executeWorkflow",
+				"typeVersion": 1.3,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "NdUaLDHqR50TgOk1"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.chainLlm",
+				"typeVersion": 1.9,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "RAYs5HwWQUVMwaMu"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.lmChatDatabricks",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "RAYs5HwWQUVMwaMu"
+					}
+				]
+			},
+			{
+				"type": "@n8n/mcp-registry.databricksGenie",
+				"typeVersion": 1.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "RAYs5HwWQUVMwaMu"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.databricksTrigger",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "RAYs5HwWQUVMwaMu"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.gmail",
+				"typeVersion": 2.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "eIerk2eicVwXvseI"
 					}
 				]
 			}
