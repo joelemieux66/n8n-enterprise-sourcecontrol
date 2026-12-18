@@ -1,0 +1,178 @@
+{
+	"packageFormatVersion": "1",
+	"sourceN8nVersion": "2.50.9",
+	"sourceId": "0c34682316725a4d1a38561c0ac418367f7d70d8e261891016e97bc19b26a6d5",
+	"workflows": [
+		{
+			"id": "IFb3KgtlXlj8VUK0",
+			"name": "DevOps — GitHub PR Review (multi-agent)",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/devops-peYCBUYHSMGDH7vA/workflows/devops-github-pr-review-multi-agent-IFb3KgtlXlj8VUK0",
+			"isArchived": false
+		}
+	],
+	"folders": [
+		{
+			"id": "peYCBUYHSMGDH7vA",
+			"name": "DevOps",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7/folders/devops-peYCBUYHSMGDH7vA"
+		}
+	],
+	"projects": [
+		{
+			"id": "W8qK4dCyGa2lOmi7",
+			"name": "KR1",
+			"target": "projects/kr1-W8qK4dCyGa2lOmi7"
+		}
+	],
+	"credentials": [
+		{
+			"id": "KBLGEFMAR7Y26lSV",
+			"name": "Personal",
+			"target": "credentials/personal-KBLGEFMAR7Y26lSV"
+		},
+		{
+			"id": "bdIGPcclXfSxFgf7",
+			"name": "Pinecone",
+			"target": "credentials/pinecone-bdIGPcclXfSxFgf7"
+		}
+	],
+	"requirements": {
+		"credentials": [
+			{
+				"id": "NVmbTZ3qsmlwk6Ls",
+				"name": "GitHub account",
+				"type": "githubApi",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"id": "KBLGEFMAR7Y26lSV",
+				"name": "Personal",
+				"type": "openAiApi",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"id": "bdIGPcclXfSxFgf7",
+				"name": "Pinecone",
+				"type": "pineconeApi",
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			}
+		],
+		"nodeTypes": [
+			{
+				"type": "n8n-nodes-base.stickyNote",
+				"typeVersion": 1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.github",
+				"typeVersion": 1.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.agent",
+				"typeVersion": 3.1,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+				"typeVersion": 1.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+				"typeVersion": 1.3,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+				"typeVersion": 1.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+				"typeVersion": 1.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.webhook",
+				"typeVersion": 2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.set",
+				"typeVersion": 3.4,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			},
+			{
+				"type": "n8n-nodes-base.if",
+				"typeVersion": 2.2,
+				"usedBy": [
+					{
+						"kind": "workflow",
+						"id": "IFb3KgtlXlj8VUK0"
+					}
+				]
+			}
+		]
+	}
+}
